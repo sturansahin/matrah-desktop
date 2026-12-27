@@ -22,7 +22,7 @@ interface NavItem {
           <div class="logo-mark">M</div>
           <div>
             <div class="brand-name">MatrahDesk</div>
-            <div class="brand-version">v{{ appInfo()?.version ?? '0.2.0' }}</div>
+            <div class="brand-version">v{{ appInfo()?.version ?? '0.3.0' }}</div>
           </div>
         </div>
 
@@ -245,7 +245,7 @@ export class ShellComponent implements OnInit {
     { label: 'Cari Hesaplar', route: '/accounts' },
     { label: 'Ürün & Hizmetler', route: '/products' },
     { label: 'Satış Faturaları', route: '/invoices' },
-    { label: 'UBL-TR & XSLT Stüdyo', phaseBadge: 'Faz 2' },
+    { label: 'UBL-TR & XSLT Stüdyo', route: '/xslt-studio' },
     { label: 'Gelen e-Faturalar', phaseBadge: 'Faz 3' },
     { label: 'Şirket Ayarları', route: '/settings' }
   ];

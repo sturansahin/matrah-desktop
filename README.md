@@ -32,7 +32,9 @@ Bu ekranlar için Matrah API'nin Faz 1 sürümüyle aynı geliştirme dalını k
 
 ## Faz 2 · Belge önizleme
 
-Kesinleşmiş bir satış faturasının detayından **e-Belge önizleme** ekranına gir. XSLT görünümünü ve ham UBL-TR XML'i inceleyebilir, API'nin XSD raporunu okuyabilir ve Electron üzerinden XML ya da A4 PDF kaydedebilirsin.
+Kesinleşmiş bir satış faturasının detayından **e-Belge önizleme** ekranına gir. Karekodlu XSLT görünümünü ve ham UBL-TR XML’i inceleyebilir, API’nin XSD raporunu okuyabilir ve Electron üzerinden XML ya da A4 PDF kaydedebilirsin. Fatura formunda temel, ticari ve e-Arşiv senaryoları ile satış, tevkifat, istisna ve tam iade türleri bulunur.
+
+**UBL-TR & XSLT Stüdyo** yerel XML açar ve şirket şablonlarını yönetir. Yerleşik önizlemeye PNG logo, başlık ve IBAN eklenebilir. Uyumlu bir gömülü XSLT varsa görüntüleyici onu kullanır.
 
 Bu ekran Faz 2 Matrah API'ye bağlanır. XSD raporu için API'nin resmî şema yapılandırmasını kullan. [Matrah API Faz 2 kurulumu](https://github.com/sturansahin/matrah-api/tree/develop#faz-2--ubl-tr-satış-belgesi)
 
