@@ -46,6 +46,10 @@ export const routes: Routes = [
         loadComponent: () => import('./features/accounting/accounts.component').then((m) => m.AccountsComponent)
       },
       {
+        path: 'inbox',
+        loadComponent: () => import('./features/accounting/mock-inbox.component').then((m) => m.MockInboxComponent)
+      },
+      {
         path: 'xslt-studio',
         loadComponent: () => import('./features/accounting/xslt-studio.component').then((m) => m.XsltStudioComponent)
       },

@@ -1,5 +1,5 @@
 import { HttpErrorResponse } from '@angular/common/http';
-import { Component, OnInit, inject, input, signal } from '@angular/core';
+import { Component, DestroyRef, OnInit, inject, input, signal } from '@angular/core';
 import { MatButtonModule } from '@angular/material/button';
 import { AccountingService, MockGibEnvelope, accountingError } from '../../core/accounting/accounting.service';
 
@@ -35,12 +35,24 @@ import { AccountingService, MockGibEnvelope, accountingError } from '../../core/
 })
 export class MockGibPanelComponent implements OnInit {
   private readonly api = inject(AccountingService);
+  private readonly destroyRef = inject(DestroyRef);
   readonly invoiceId = input.required<string>();
   readonly envelope = signal<MockGibEnvelope | null>(null);
   readonly busy = signal(false);
   readonly error = signal('');
 
-  ngOnInit(): Promise<void> {
+  async ngOnInit(): Promise<void> {
+    await this.load();
+    if (!this.destroyRef.destroyed) {
+      const timer = window.setInterval(() => {
+        const row = this.envelope();
+        if (row && row.statusCode !== 1300 && !this.busy()) void this.load();
+      }, 3000);
+      this.destroyRef.onDestroy(() => window.clearInterval(timer));
+    }
+  }
+
+  private load(): Promise<void> {
     return this.run(async () => {
       try {
         this.envelope.set(await this.api.mockEnvelope(this.invoiceId()));
