@@ -11,7 +11,7 @@ MatrahDesk'in Windows istemcisi. Angular ve Angular Material arayüzü Electron'
 
 ## Yerel kurulum
 
-Gereksinimler: Windows, Node.js 24 LTS, npm ve çalışan Matrah API. API kurulumu ayrı repoda yer alır. [matrah-api](https://github.com/sturansahin/matrah-api#yerel-kurulum)
+Windows, Node.js 24.15 veya daha yeni bir Node 24 sürümü, npm ve çalışan Matrah API gerekir. API kurulumu ayrı repoda yer alır. [matrah-api](https://github.com/sturansahin/matrah-api#yerel-kurulum)
 
 ```powershell
 npm ci
@@ -19,6 +19,16 @@ npm run start:electron
 ```
 
 Uygulama açılınca API adresinin `http://localhost:5080` olduğunu doğrula ve **Test Et** düğmesine bas. İlk oturum için **Yeni Şirket Oluştur** ekranında sentetik demo verisi kullan.
+
+## Faz 1 · Demo akışı
+
+1. Cari Hesaplar ekranında bir müşteri kartı oluştur.
+2. Ürün ve Hizmetler ekranında bir stoklu ürün ve açılış miktarı kaydet.
+3. Satış Faturaları ekranında müşteri ve ürün seç, satırları doldur ve taslağı kaydet.
+4. Faturayı kesinleştir. Fatura numarası, ETTN ve kalan tutarı detayda incele.
+5. Cari ekstreye geç, faturaya tahsilat kaydet ve yürüyen bakiyeyi kontrol et.
+
+Bu ekranlar için Matrah API'nin Faz 1 sürümüyle aynı geliştirme dalını kullan.
 
 ## Geliştirme
 
