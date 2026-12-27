@@ -1,7 +1,8 @@
-import { Component, OnInit, inject, signal } from '@angular/core';
+import { Component, DestroyRef, OnInit, inject, signal } from '@angular/core';
 import { MatButtonModule } from '@angular/material/button';
 import { RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
 import { AuthService } from '../../core/auth/auth.service';
+import { AccountingService } from '../../core/accounting/accounting.service';
 import { ApiConfigService } from '../../core/config/api-config.service';
 import { DesktopBridgeService } from '../../core/desktop/desktop-bridge.service';
 import { DesktopAppInfo } from '../../../types/electron';
@@ -22,7 +23,7 @@ interface NavItem {
           <div class="logo-mark">M</div>
           <div>
             <div class="brand-name">MatrahDesk</div>
-            <div class="brand-version">v{{ appInfo()?.version ?? '0.3.0' }}</div>
+            <div class="brand-version">v{{ appInfo()?.version ?? '0.4.0' }}</div>
           </div>
         </div>
 
@@ -239,6 +240,10 @@ export class ShellComponent implements OnInit {
   readonly desktop = inject(DesktopBridgeService);
 
   readonly appInfo = signal<DesktopAppInfo | null>(null);
+  private readonly accounting = inject(AccountingService);
+  private readonly destroyRef = inject(DestroyRef);
+  private readonly envelopeStatuses = new Map<string, number>();
+  private checkingOutbox = false;
 
   readonly navItems: NavItem[] = [
     { label: 'Özet Panel (Dashboard)', route: '/dashboard' },
@@ -246,13 +251,36 @@ export class ShellComponent implements OnInit {
     { label: 'Ürün & Hizmetler', route: '/products' },
     { label: 'Satış Faturaları', route: '/invoices' },
     { label: 'UBL-TR & XSLT Stüdyo', route: '/xslt-studio' },
-    { label: 'Gelen e-Faturalar', phaseBadge: 'Faz 3' },
+    { label: 'Gelen e-Faturalar', route: '/inbox' },
     { label: 'Şirket Ayarları', route: '/settings' }
   ];
 
   async ngOnInit(): Promise<void> {
     this.appInfo.set(await this.desktop.getAppInfo());
     await this.apiConfig.testConnection();
+    if (this.desktop.isElectron && !this.destroyRef.destroyed) {
+      void this.refreshOutbox();
+      const timer = window.setInterval(() => void this.refreshOutbox(), 4000);
+      this.destroyRef.onDestroy(() => window.clearInterval(timer));
+    }
+  }
+
+  private async refreshOutbox(): Promise<void> {
+    if (this.checkingOutbox) return;
+    this.checkingOutbox = true;
+    try {
+      const entries = await this.accounting.mockOutbox();
+      for (const row of entries) {
+        const previous = this.envelopeStatuses.get(row.id);
+        if (previous !== undefined && previous !== 1300 && row.statusCode === 1300)
+          await this.desktop.notifyMockDelivery(row.invoiceNumber);
+        this.envelopeStatuses.set(row.id, row.statusCode);
+      }
+    } catch {
+      // The connection indicator remains available while the API is offline.
+    } finally {
+      this.checkingOutbox = false;
+    }
   }
 
   async logout(): Promise<void> {

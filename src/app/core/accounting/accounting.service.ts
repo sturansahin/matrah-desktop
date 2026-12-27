@@ -28,6 +28,8 @@ export interface AccountInput {
 }
 
 export interface Account extends AccountInput {
+  isMockTaxpayer: boolean;
+  mockGibAlias: string | null;
   id: string;
   isActive: boolean;
 }
@@ -110,6 +112,57 @@ export interface Invoice extends Omit<InvoiceInput, 'lines'> {
   payableAmount: number;
   paidAmount: number;
   lines: (LineInput & { lineNumber: number; itemName: string; unitCode: string })[];
+}
+
+export interface MockInboxRow {
+  id: string;
+  ettn: string;
+  invoiceNumber: string;
+  supplierTitle: string;
+  productName: string;
+  quantity: number;
+  payableAmount: number;
+  receivedAtUtc: string;
+  replyByUtc: string;
+  status: 0 | 1 | 2 | 3;
+  posted: boolean;
+  reversed: boolean;
+  hasReply: boolean;
+}
+
+export interface MockInboxDetail {
+  invoice: MockInboxRow;
+  xml: string;
+  html: string;
+  validation: InvoiceDocument['validation'];
+  responseXml: string | null;
+}
+
+export interface DashboardMonth {
+  month: string;
+  revenue: number;
+  vat: number;
+}
+
+export interface DashboardSummary extends DashboardMonth {
+  overdueReceivables: number;
+  pendingOutbox: number;
+  pendingInbox: number;
+  months: DashboardMonth[];
+}
+
+export interface MonthlyInvoiceExport {
+  id: string;
+  invoiceNumber: string;
+  incoming: boolean;
+}
+
+export interface MockGibEnvelope {
+  id: string;
+  invoiceId: string;
+  invoiceNumber: string;
+  statusCode: number;
+  history: { statusCode: number; message: string; occurredAtUtc: string }[];
 }
 
 export interface InvoiceDocument {
@@ -230,6 +283,54 @@ export class AccountingService {
 
   previewLocalInvoice(xml: string, templateId: string | null): Promise<LocalInvoicePreview> {
     return firstValueFrom(this.http.post<LocalInvoicePreview>(this.url('edocument/preview-raw-xml'), { xml, templateId }));
+  }
+
+  mockInbox(page: number): Promise<Page<MockInboxRow>> {
+    return this.getPage('edocument/inbox', page, {}, 50);
+  }
+
+  mockIncoming(id: string): Promise<MockInboxDetail> {
+    return firstValueFrom(this.http.get<MockInboxDetail>(this.url('edocument/inbox/' + id)));
+  }
+
+  receiveMockInvoice(productId: string, requestId: string): Promise<MockInboxRow> {
+    return firstValueFrom(this.http.post<MockInboxRow>(this.url('edocument/sync-inbox'), { productId, requestId }));
+  }
+
+  postMockIncoming(id: string): Promise<MockInboxRow> {
+    return firstValueFrom(this.http.post<MockInboxRow>(this.url('edocument/inbox/' + id + '/post'), {}));
+  }
+
+  respondMockIncoming(id: string, accept: boolean, reason: string): Promise<MockInboxRow> {
+    return firstValueFrom(this.http.post<MockInboxRow>(this.url('edocument/inbox/' + id + '/respond'), { accept, reason }));
+  }
+
+  cancelMockIncoming(id: string): Promise<MockInboxRow> {
+    return firstValueFrom(this.http.post<MockInboxRow>(this.url('edocument/inbox/' + id + '/cancel'), {}));
+  }
+
+  dashboardSummary(): Promise<DashboardSummary> {
+    return firstValueFrom(this.http.get<DashboardSummary>(this.url('dashboard/summary')));
+  }
+
+  monthlyExport(year: number, month: number, page: number): Promise<Page<MonthlyInvoiceExport>> {
+    return this.getPage('edocument/monthly-export', page, { year: String(year), month: String(month) }, 30);
+  }
+
+  mockOutbox(): Promise<MockGibEnvelope[]> {
+    return firstValueFrom(this.http.get<MockGibEnvelope[]>(this.url('edocument/mock/outbox')));
+  }
+
+  mockEnvelope(invoiceId: string): Promise<MockGibEnvelope> {
+    return firstValueFrom(this.http.get<MockGibEnvelope>(this.url('invoices/' + invoiceId + '/gib-envelope')));
+  }
+
+  sendMockInvoice(invoiceId: string): Promise<MockGibEnvelope> {
+    return firstValueFrom(this.http.post<MockGibEnvelope>(this.url('invoices/' + invoiceId + '/send-gib'), {}));
+  }
+
+  advanceMockEnvelope(id: string, expectedStatusCode: number): Promise<MockGibEnvelope> {
+    return firstValueFrom(this.http.post<MockGibEnvelope>(this.url('edocument/mock/advance-status/' + id), { expectedStatusCode }));
   }
 
   invoiceDocument(id: string, templateId = ''): Promise<InvoiceDocument> {

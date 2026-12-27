@@ -4,11 +4,12 @@ import { DomSanitizer } from '@angular/platform-browser';
 import { ActivatedRoute, RouterLink } from '@angular/router';
 import { AccountingService, InvoiceDocument, XsltTemplate, accountingError } from '../../core/accounting/accounting.service';
 import { DesktopBridgeService } from '../../core/desktop/desktop-bridge.service';
+import { MockGibPanelComponent } from './mock-gib-panel.component';
 
 type DocumentView = 'preview' | 'xml' | 'validation';
 
 @Component({
-  imports: [MatButtonModule, RouterLink],
+  imports: [MatButtonModule, RouterLink, MockGibPanelComponent],
   styleUrl: './accounting.scss',
   styles: [`
     iframe { width: 100%; height: min(70vh, 850px); border: 1px solid #dce4ef; border-radius: 8px; }
@@ -74,6 +75,7 @@ type DocumentView = 'preview' | 'xml' | 'validation';
           }
         }
       </section>
+      <app-mock-gib-panel [invoiceId]="invoiceId" />
     } @else if (loading()) {
       <p role="status">Fatura belgesi hazırlanıyor…</p>
     }
@@ -83,6 +85,7 @@ export class InvoiceDocumentComponent implements OnInit {
   private readonly api = inject(AccountingService);
   private readonly route = inject(ActivatedRoute);
   private readonly sanitizer = inject(DomSanitizer);
+  readonly invoiceId = this.route.snapshot.paramMap.get('id')!;
   readonly desktop = inject(DesktopBridgeService);
   readonly document = signal<InvoiceDocument | null>(null);
   readonly templates = signal<XsltTemplate[]>([]);
@@ -114,7 +117,7 @@ export class InvoiceDocumentComponent implements OnInit {
     this.error.set('');
     this.notice.set('');
     try {
-      this.document.set(await this.api.invoiceDocument(this.route.snapshot.paramMap.get('id')!, templateId));
+      this.document.set(await this.api.invoiceDocument(this.invoiceId, templateId));
     } catch (error) {
       this.error.set(accountingError(error));
     } finally {
