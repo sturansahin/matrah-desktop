@@ -16,6 +16,9 @@ export function registerFileHandlers(): void {
     }
 
     const filePath = result.filePaths[0];
+    if ((await fs.stat(filePath)).size > 2_000_000) {
+      throw new Error('XML dosyası en fazla 2 MB olabilir.');
+    }
     const content = await fs.readFile(filePath, 'utf-8');
     return {
       canceled: false,

@@ -13,7 +13,7 @@ export class DesktopBridgeService {
     }
     return {
       name: 'MatrahDesk (Web Modu)',
-      version: '0.2.0',
+      version: '0.3.0',
       platform: 'browser',
       electronVersion: 'N/A',
       isPackaged: false
@@ -57,6 +57,10 @@ export class DesktopBridgeService {
       return;
     }
     localStorage.setItem(FALLBACK_PREFIX + 'api_url', normalized);
+  }
+
+  async openInvoiceXml(): Promise<{ canceled: boolean; fileName?: string; content?: string } | undefined> {
+    return window.matrahDesktop?.openLocalXmlFile();
   }
 
   async saveInvoiceXml(xml: string, fileName: string): Promise<{ saved: boolean; path?: string }> {

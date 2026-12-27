@@ -2,7 +2,7 @@ import { Component, OnInit, computed, inject, signal } from '@angular/core';
 import { MatButtonModule } from '@angular/material/button';
 import { DomSanitizer } from '@angular/platform-browser';
 import { ActivatedRoute, RouterLink } from '@angular/router';
-import { AccountingService, InvoiceDocument, accountingError } from '../../core/accounting/accounting.service';
+import { AccountingService, InvoiceDocument, XsltTemplate, accountingError } from '../../core/accounting/accounting.service';
 import { DesktopBridgeService } from '../../core/desktop/desktop-bridge.service';
 
 type DocumentView = 'preview' | 'xml' | 'validation';
@@ -19,7 +19,7 @@ type DocumentView = 'preview' | 'xml' | 'validation';
   template: `
     <header>
       <div class="actions"><a mat-button routerLink="/invoices">Satış Faturaları</a><h1>UBL-TR Fatura Belgesi</h1></div>
-      <p>İmzasız demo belgesi · TEMELFATURA / SATIS</p>
+      @if (document(); as doc) { <p>İmzasız demo belgesi · {{ doc.profile }} / {{ doc.invoiceType }}</p> }
     </header>
     @if (error()) { <p class="error" role="alert">{{ error() }}</p> }
     @if (notice()) { <p class="notice" role="status">{{ notice() }}</p> }
@@ -37,6 +37,16 @@ type DocumentView = 'preview' | 'xml' | 'validation';
             </div>
           }
         </div>
+        @if (templates().length) {
+          <label>XSLT şablonu
+            <select (change)="selectTemplate($event)" [disabled]="loading() || saving()">
+              <option value="">Varsayılan MatrahDesk</option>
+              @for (template of templates(); track template.id) {
+                <option [value]="template.id">{{ template.name }}</option>
+              }
+            </select>
+          </label>
+        }
         <div class="actions" role="group" aria-label="Belge görünümü">
           <button mat-button type="button" [attr.aria-pressed]="view() === 'preview'" (click)="view.set('preview')">XSLT Önizleme</button>
           <button mat-button type="button" [attr.aria-pressed]="view() === 'xml'" (click)="view.set('xml')">Ham XML</button>
@@ -75,6 +85,7 @@ export class InvoiceDocumentComponent implements OnInit {
   private readonly sanitizer = inject(DomSanitizer);
   readonly desktop = inject(DesktopBridgeService);
   readonly document = signal<InvoiceDocument | null>(null);
+  readonly templates = signal<XsltTemplate[]>([]);
   readonly view = signal<DocumentView>('preview');
   readonly loading = signal(true);
   readonly saving = signal(false);
@@ -88,8 +99,22 @@ export class InvoiceDocumentComponent implements OnInit {
   });
 
   async ngOnInit(): Promise<void> {
+    await Promise.all([
+      this.load(),
+      this.api.xsltTemplates().then(templates => this.templates.set(templates)).catch(() => {}),
+    ]);
+  }
+
+  async selectTemplate(event: Event): Promise<void> {
+    await this.load((event.target as HTMLSelectElement).value);
+  }
+
+  private async load(templateId = ''): Promise<void> {
+    this.loading.set(true);
+    this.error.set('');
+    this.notice.set('');
     try {
-      this.document.set(await this.api.invoiceDocument(this.route.snapshot.paramMap.get('id')!));
+      this.document.set(await this.api.invoiceDocument(this.route.snapshot.paramMap.get('id')!, templateId));
     } catch (error) {
       this.error.set(accountingError(error));
     } finally {
