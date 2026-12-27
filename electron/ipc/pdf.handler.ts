@@ -21,6 +21,7 @@ export function registerPdfHandlers(): void {
         webPreferences: {
           contextIsolation: true,
           nodeIntegration: false,
+          javascript: false,
           sandbox: true
         }
       });

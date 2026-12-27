@@ -50,6 +50,10 @@ export const routes: Routes = [
         loadComponent: () => import('./features/accounting/products.component').then((m) => m.ProductsComponent)
       },
       {
+        path: 'invoices/:id/document',
+        loadComponent: () => import('./features/accounting/invoice-document.component').then((m) => m.InvoiceDocumentComponent)
+      },
+      {
         path: 'invoices',
         loadComponent: () => import('./features/accounting/invoices.component').then((m) => m.InvoicesComponent)
       },
