@@ -112,6 +112,14 @@ export interface Invoice extends Omit<InvoiceInput, 'lines'> {
   lines: (LineInput & { lineNumber: number; itemName: string; unitCode: string })[];
 }
 
+export interface MockGibEnvelope {
+  id: string;
+  invoiceId: string;
+  invoiceNumber: string;
+  statusCode: number;
+  history: { statusCode: number; message: string; occurredAtUtc: string }[];
+}
+
 export interface InvoiceDocument {
   invoiceNumber: string;
   xml: string;
@@ -230,6 +238,18 @@ export class AccountingService {
 
   previewLocalInvoice(xml: string, templateId: string | null): Promise<LocalInvoicePreview> {
     return firstValueFrom(this.http.post<LocalInvoicePreview>(this.url('edocument/preview-raw-xml'), { xml, templateId }));
+  }
+
+  mockEnvelope(invoiceId: string): Promise<MockGibEnvelope> {
+    return firstValueFrom(this.http.get<MockGibEnvelope>(this.url('invoices/' + invoiceId + '/gib-envelope')));
+  }
+
+  sendMockInvoice(invoiceId: string): Promise<MockGibEnvelope> {
+    return firstValueFrom(this.http.post<MockGibEnvelope>(this.url('invoices/' + invoiceId + '/send-gib'), {}));
+  }
+
+  advanceMockEnvelope(id: string, expectedStatusCode: number): Promise<MockGibEnvelope> {
+    return firstValueFrom(this.http.post<MockGibEnvelope>(this.url('edocument/mock/advance-status/' + id), { expectedStatusCode }));
   }
 
   invoiceDocument(id: string, templateId = ''): Promise<InvoiceDocument> {
