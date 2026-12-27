@@ -1,4 +1,4 @@
-import { Component, OnInit, computed, inject, signal } from '@angular/core';
+import { Component, DestroyRef, OnInit, computed, inject, signal } from '@angular/core';
 import { FormBuilder, ReactiveFormsModule } from '@angular/forms';
 import { MatButtonModule } from '@angular/material/button';
 import { MAT_DIALOG_DATA, MatDialog, MatDialogModule } from '@angular/material/dialog';
@@ -108,6 +108,9 @@ export class MockInboxComponent implements OnInit {
   private readonly fb = inject(FormBuilder).nonNullable;
   private readonly dialog = inject(MatDialog);
   private readonly sanitizer = inject(DomSanitizer);
+  private readonly destroyRef = inject(DestroyRef);
+  private polling = false;
+  private revision = 0;
   readonly desktop = inject(DesktopBridgeService);
   readonly products = signal<Product[]>([]);
   readonly selectedProduct = this.fb.control('');
@@ -120,12 +123,21 @@ export class MockInboxComponent implements OnInit {
   readonly money = money;
   private receiveAttempt: { productId: string; id: string } | null = null;
 
+  private readonly previewSource = computed(() => this.detail()?.html);
   readonly html = computed(() => {
-    const html = this.detail()?.html;
+    const html = this.previewSource();
     return html ? this.sanitizer.bypassSecurityTrustHtml(html) : null;
   });
 
-  ngOnInit(): Promise<void> {
+  async ngOnInit(): Promise<void> {
+    await this.loadInitial();
+    if (!this.destroyRef.destroyed) {
+      const timer = window.setInterval(() => void this.refreshInBackground(), 2500);
+      this.destroyRef.onDestroy(() => window.clearInterval(timer));
+    }
+  }
+
+  private loadInitial(): Promise<void> {
     return this.run(async () => {
       const [products, page] = await Promise.all([this.api.activeProducts(), this.api.mockInbox(1)]);
       this.products.set(products);
@@ -191,6 +203,32 @@ export class MockInboxComponent implements OnInit {
     return days ? days + ' gün' + (hours % 24 ? ' ' + hours % 24 + ' saat' : '') : hours + ' saat';
   }
 
+  private async refreshInBackground(): Promise<void> {
+    const current = this.page();
+    if (!current || this.busy() || this.polling || document.hidden) return;
+    const revision = this.revision;
+    const selected = this.detail()?.invoice;
+    const isCurrent = () => !this.destroyRef.destroyed && revision === this.revision;
+    this.polling = true;
+    try {
+      const page = await this.api.mockInbox(current.pageNumber);
+      if (!isCurrent()) return;
+      this.page.set(page);
+      if (selected) {
+        const updated = page.items.find(row => row.id === selected.id);
+        if (!updated || updated.status !== selected.status || updated.posted !== selected.posted ||
+          updated.reversed !== selected.reversed || updated.hasReply !== selected.hasReply) {
+          const detail = await this.api.mockIncoming(selected.id);
+          if (isCurrent()) this.detail.set(detail);
+        }
+      }
+    } catch {
+      // Keep the existing list when background refresh can't reach the API.
+    } finally {
+      this.polling = false;
+    }
+  }
+
   private async refresh(id: string): Promise<void> {
     const [page, detail] = await Promise.all([this.api.mockInbox(this.page()?.pageNumber ?? 1), this.api.mockIncoming(id)]);
     this.page.set(page);
@@ -199,6 +237,7 @@ export class MockInboxComponent implements OnInit {
 
   private async run(operation: () => Promise<void>): Promise<void> {
     if (this.busy()) return;
+    this.revision++;
     this.busy.set(true);
     this.error.set('');
     this.notice.set('');
