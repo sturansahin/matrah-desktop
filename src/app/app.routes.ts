@@ -37,6 +37,22 @@ export const routes: Routes = [
             (m) => m.CompanySettingsComponent
           )
       },
+      {
+        path: 'accounts/:id/statement',
+        loadComponent: () => import('./features/accounting/statement.component').then((m) => m.StatementComponent)
+      },
+      {
+        path: 'accounts',
+        loadComponent: () => import('./features/accounting/accounts.component').then((m) => m.AccountsComponent)
+      },
+      {
+        path: 'products',
+        loadComponent: () => import('./features/accounting/products.component').then((m) => m.ProductsComponent)
+      },
+      {
+        path: 'invoices',
+        loadComponent: () => import('./features/accounting/invoices.component').then((m) => m.InvoicesComponent)
+      },
       { path: '', pathMatch: 'full', redirectTo: 'dashboard' }
     ]
   },

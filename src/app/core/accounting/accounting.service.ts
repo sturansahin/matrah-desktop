@@ -1,0 +1,232 @@
+import { HttpClient, HttpErrorResponse, HttpParams } from '@angular/common/http';
+import { Injectable, inject } from '@angular/core';
+import { firstValueFrom } from 'rxjs';
+import { ApiConfigService } from '../config/api-config.service';
+import { ProblemDetails } from '../models/api.models';
+
+export interface Page<T> {
+  items: T[];
+  total: number;
+  pageNumber: number;
+  pageSize: number;
+}
+
+export interface AccountInput {
+  code: string;
+  title: string;
+  accountType: number;
+  taxNumber: string;
+  firstName: string;
+  lastName: string;
+  taxOffice: string;
+  address: string;
+  district: string;
+  city: string;
+  country: string;
+  email: string | null;
+  phone: string;
+}
+
+export interface Account extends AccountInput {
+  id: string;
+  isActive: boolean;
+}
+
+export interface ProductInput {
+  sku: string;
+  name: string;
+  productType: number;
+  unitCode: string;
+  unitPrice: number;
+  vatRate: number;
+  openingStock?: number | null;
+}
+
+export interface Product extends ProductInput {
+  id: string;
+  stockQuantity: number;
+  isActive: boolean;
+}
+
+export interface LineInput {
+  productId: string;
+  quantity: number;
+  unitPrice: number;
+  discountRate: number;
+  vatRate: number;
+}
+
+export interface InvoiceInput {
+  accountId: string;
+  issueDate: string;
+  dueDate: string | null;
+  notes: string;
+  lines: LineInput[];
+}
+
+export interface Invoice extends Omit<InvoiceInput, 'lines'> {
+  id: string;
+  accountTitle: string;
+  invoiceNumber: string | null;
+  ettn: string | null;
+  status: number;
+  totalDiscount: number;
+  netAmount: number;
+  vatAmount: number;
+  payableAmount: number;
+  paidAmount: number;
+  lines: (LineInput & { lineNumber: number; itemName: string; unitCode: string })[];
+}
+
+export interface StatementEntry {
+  id: number;
+  transactionDate: string;
+  transactionType: number;
+  description: string;
+  debit: number;
+  credit: number;
+  runningBalance: number;
+}
+
+export interface Statement {
+  openingBalance: number;
+  closingBalance: number;
+  entries: StatementEntry[];
+}
+
+export interface PaymentInput {
+  requestId: string;
+  accountId: string;
+  invoiceId: string | null;
+  paymentDate: string;
+  direction: number;
+  method: number;
+  amount: number;
+  description: string;
+}
+
+export interface AccountingCodes {
+  units: string[];
+  vatRates: number[];
+}
+
+@Injectable({ providedIn: 'root' })
+export class AccountingService {
+  private readonly http = inject(HttpClient);
+  private readonly config = inject(ApiConfigService);
+
+  private url(path: string): string {
+    return this.config.endpoint(`/api/v1/${path}`);
+  }
+
+  private getPage<T>(path: string, page: number, filters: Record<string, string | boolean> = {},
+    pageSize = 30): Promise<Page<T>> {
+    const params = new HttpParams({ fromObject: { page, pageSize, ...filters } });
+    return firstValueFrom(this.http.get<Page<T>>(this.url(path), { params }));
+  }
+
+  private async all<T>(path: string, filters: Record<string, string | boolean> = {}): Promise<T[]> {
+    const first = await this.getPage<T>(path, 1, filters, 100);
+    const items = [...first.items];
+    for (let page = 2; (page - 1) * first.pageSize < first.total; page++) {
+      items.push(...(await this.getPage<T>(path, page, filters, first.pageSize)).items);
+    }
+    return items;
+  }
+
+  accounts(page: number, search: string, includeInactive: boolean): Promise<Page<Account>> {
+    return this.getPage('accounts', page, { search, includeInactive });
+  }
+
+  products(page: number, search: string, includeInactive: boolean): Promise<Page<Product>> {
+    return this.getPage('products', page, { search, includeInactive });
+  }
+
+  activeAccounts(): Promise<Account[]> {
+    return this.all('accounts');
+  }
+
+  activeProducts(): Promise<Product[]> {
+    return this.all('products');
+  }
+
+  invoices(page: number): Promise<Page<Invoice>> {
+    return this.getPage('invoices', page);
+  }
+
+  accountInvoices(accountId: string): Promise<Invoice[]> {
+    return this.all('invoices', { accountId, status: '1' });
+  }
+
+  account(id: string): Promise<Account> {
+    return firstValueFrom(this.http.get<Account>(this.url(`accounts/${id}`)));
+  }
+
+  invoice(id: string): Promise<Invoice> {
+    return firstValueFrom(this.http.get<Invoice>(this.url(`invoices/${id}`)));
+  }
+
+  codes(): Promise<AccountingCodes> {
+    return firstValueFrom(this.http.get<AccountingCodes>(this.url('catalogs/gib-codes')));
+  }
+
+  saveAccount(id: string | null, input: AccountInput): Promise<Account> {
+    return this.save('accounts', id, input);
+  }
+
+  saveProduct(id: string | null, input: ProductInput): Promise<Product> {
+    return this.save('products', id, input);
+  }
+
+  saveInvoice(id: string | null, input: InvoiceInput): Promise<Invoice> {
+    return this.save('invoices', id, input);
+  }
+
+  private save<T>(path: string, id: string | null, input: object): Promise<T> {
+    return firstValueFrom(id ? this.http.put<T>(this.url(`${path}/${id}`), input)
+      : this.http.post<T>(this.url(path), input));
+  }
+
+  deactivateAccount(id: string): Promise<void> {
+    return firstValueFrom(this.http.delete<void>(this.url(`accounts/${id}`)));
+  }
+
+  deactivateProduct(id: string): Promise<void> {
+    return firstValueFrom(this.http.delete<void>(this.url(`products/${id}`)));
+  }
+
+  deleteDraft(id: string): Promise<void> {
+    return firstValueFrom(this.http.delete<void>(this.url(`invoices/${id}`)));
+  }
+
+  finalize(id: string): Promise<Invoice> {
+    return firstValueFrom(this.http.post<Invoice>(this.url(`invoices/${id}/finalize`), {}));
+  }
+
+  statement(id: string, from: string, to: string): Promise<Statement> {
+    let params = new HttpParams();
+    if (from) params = params.set('from', from);
+    if (to) params = params.set('to', to);
+    return firstValueFrom(this.http.get<Statement>(this.url(`accounts/${id}/statement`), { params }));
+  }
+
+  recordPayment(input: PaymentInput): Promise<void> {
+    return firstValueFrom(this.http.post<void>(this.url('payments'), input));
+  }
+}
+
+export function accountingError(error: unknown): string {
+  if (error instanceof HttpErrorResponse) {
+    const problem = error.error as (ProblemDetails & { errors?: Record<string, string[]> }) | null;
+    return problem?.detail ?? Object.values(problem?.errors ?? {}).flat()[0]
+      ?? (error.status === 0 ? 'API bağlantısı kurulamadı.' : 'İşlem tamamlanamadı.');
+  }
+  return 'İşlem tamamlanamadı.';
+}
+
+export function today(): string {
+  const date = new Date();
+  return `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}-${String(date.getDate()).padStart(2, '0')}`;
+}
+
+export const money = new Intl.NumberFormat('tr-TR', { style: 'currency', currency: 'TRY' });
