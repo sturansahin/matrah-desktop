@@ -78,6 +78,18 @@ export interface Invoice extends Omit<InvoiceInput, 'lines'> {
   lines: (LineInput & { lineNumber: number; itemName: string; unitCode: string })[];
 }
 
+export interface InvoiceDocument {
+  invoiceNumber: string;
+  xml: string;
+  html: string;
+  validation: {
+    status: 'valid' | 'invalid' | 'unavailable';
+    message: string;
+    issues: { line: number; column: number; message: string }[];
+  };
+  legacyPartyData: boolean;
+}
+
 export interface StatementEntry {
   id: number;
   transactionDate: string;
@@ -164,6 +176,10 @@ export class AccountingService {
 
   invoice(id: string): Promise<Invoice> {
     return firstValueFrom(this.http.get<Invoice>(this.url(`invoices/${id}`)));
+  }
+
+  invoiceDocument(id: string): Promise<InvoiceDocument> {
+    return firstValueFrom(this.http.get<InvoiceDocument>(this.url('invoices/' + id + '/document')));
   }
 
   codes(): Promise<AccountingCodes> {

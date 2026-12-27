@@ -30,6 +30,7 @@ import { invoicePreview } from './invoice-preview';
         </table></div>
         <div class="totals"><span>Fatura {{ money.format(invoice.payableAmount) }}</span>
           <span>Kalan {{ money.format(invoice.payableAmount - invoice.paidAmount) }}</span>
+          <a mat-stroked-button [routerLink]="['/invoices', invoice.id, 'document']">e-Belge önizleme</a>
           <a mat-stroked-button [routerLink]="['/accounts', invoice.accountId, 'statement']"
             [queryParams]="{ invoice: invoice.id }">Ekstre ve tahsilat</a>
         </div>

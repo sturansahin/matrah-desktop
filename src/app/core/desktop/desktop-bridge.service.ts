@@ -59,6 +59,10 @@ export class DesktopBridgeService {
     localStorage.setItem(FALLBACK_PREFIX + 'api_url', normalized);
   }
 
+  async saveInvoiceXml(xml: string, fileName: string): Promise<{ saved: boolean; path?: string }> {
+    return (await window.matrahDesktop?.saveTextFile(xml, fileName, 'xml')) ?? { saved: false };
+  }
+
   async exportInvoicePdf(html: string, defaultFileName: string): Promise<{ saved: boolean; path?: string }> {
     if (window.matrahDesktop) {
       return window.matrahDesktop.exportInvoicePdf(html, defaultFileName);

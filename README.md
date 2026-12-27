@@ -30,6 +30,12 @@ Uygulama açılınca API adresinin `http://localhost:5080` olduğunu doğrula ve
 
 Bu ekranlar için Matrah API'nin Faz 1 sürümüyle aynı geliştirme dalını kullan.
 
+## Faz 2 · Belge önizleme
+
+Kesinleşmiş bir satış faturasının detayından **e-Belge önizleme** ekranına gir. XSLT görünümünü ve ham UBL-TR XML'i inceleyebilir, API'nin XSD raporunu okuyabilir ve Electron üzerinden XML ya da A4 PDF kaydedebilirsin.
+
+Bu ekran Faz 2 Matrah API'ye bağlanır. XSD raporu için API'nin resmî şema yapılandırmasını kullan. [Matrah API Faz 2 kurulumu](https://github.com/sturansahin/matrah-api/tree/develop#faz-2--ubl-tr-satış-belgesi)
+
 ## Geliştirme
 
 | Komut | İşlev |
