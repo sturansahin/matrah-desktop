@@ -38,9 +38,13 @@ Kesinleşmiş bir satış faturasının detayından **e-Belge önizleme** ekran�
 
 Bu ekran Faz 2 Matrah API'ye bağlanır. XSD raporu için API'nin resmî şema yapılandırmasını kullan. [Matrah API Faz 2 kurulumu](https://github.com/sturansahin/matrah-api/tree/develop#faz-2--ubl-tr-satış-belgesi)
 
-## Faz 3 · Mock GİB
+## Faz 3 · Mock GİB ve gelen kutusu
 
-Kesinleşmiş faturanın **e-Belge önizleme** ekranında **Mock GİB’e gönder** düğmesi bir simülasyon zarfı oluşturur. **Mock durumu ilerlet** ile zarf adımlarını izleyebilirsin. Bu panel Faz 3 Matrah API ile çalışır.
+Kesinleşmiş faturanın **e-Belge önizleme** ekranında **Mock GİB’e gönder** düğmesi bir simülasyon zarfı oluşturur. **Mock durumu ilerlet** ile zarf adımlarını izleyebilirsin. Arka plan çalışanı zarfı ilerletir. Son durum ve Windows bildirimi masaüstünde görünür.
+
+**Gelen e-Faturalar** ekranından bir demo ticari fatura alıp XML/XSLT önizlemesini açabilirsin. Kabul/red kararı XML uygulama yanıtı oluşturur. Muhasebeleştirilmiş belge reddedilir veya iptal edilirse cari ve stok hareketi terslenir.
+
+**Özet Panel** aylık net satış, KDV ve vadesi geçmiş alacakları gösterir. Seçilen ayın gelen ve giden faturalarını bir klasöre XML/A4 PDF çiftleri olarak aktarır.
 
 ## Geliştirme
 

@@ -14,6 +14,9 @@ export interface MatrahDesktopApi {
   getApiBaseUrl(): Promise<string | null>;
   setApiBaseUrl(url: string): Promise<{ saved: boolean; apiBaseUrl: string }>;
   exportInvoicePdf(html: string, defaultFileName: string): Promise<{ saved: boolean; path?: string }>;
+  chooseInvoiceExportFolder(): Promise<boolean>;
+  saveMonthlyInvoice(number: string, xml: string, html: string): Promise<{ saved: boolean }>;
+  notifyMockDelivery(number: string): Promise<void>;
   openLocalXmlFile(): Promise<{ canceled: boolean; fileName?: string; content?: string }>;
   saveTextFile(
     content: string,

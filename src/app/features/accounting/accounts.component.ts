@@ -58,7 +58,7 @@ import { taxNumberValidator } from '../../core/validators/tax-number.validator';
           <tbody>
             @for (row of page()?.items ?? []; track row.id) {
               <tr><td>{{ row.code }}</td><td>{{ row.title }}</td><td>{{ row.taxNumber }}</td>
-                <td>{{ row.isActive ? 'Aktif' : 'Pasif' }}</td><td class="actions">
+                <td>{{ row.isActive ? 'Aktif' : 'Pasif' }} · {{ row.isMockTaxpayer ? 'Mock e-Fatura' : 'Mock e-Arşiv' }}</td><td class="actions">
                 <a mat-button [routerLink]="['/accounts', row.id, 'statement']">Ekstre</a>
                 <button mat-button type="button" (click)="edit(row)" [disabled]="busy()">Düzenle</button>
                 @if (row.isActive) {

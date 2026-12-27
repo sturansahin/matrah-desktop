@@ -13,7 +13,7 @@ export class DesktopBridgeService {
     }
     return {
       name: 'MatrahDesk (Web Modu)',
-      version: '0.3.0',
+      version: '0.4.0',
       platform: 'browser',
       electronVersion: 'N/A',
       isPackaged: false
@@ -57,6 +57,18 @@ export class DesktopBridgeService {
       return;
     }
     localStorage.setItem(FALLBACK_PREFIX + 'api_url', normalized);
+  }
+
+  async chooseInvoiceExportFolder(): Promise<boolean> {
+    return (await window.matrahDesktop?.chooseInvoiceExportFolder()) ?? false;
+  }
+
+  async saveMonthlyInvoice(number: string, xml: string, html: string): Promise<{ saved: boolean }> {
+    return (await window.matrahDesktop?.saveMonthlyInvoice(number, xml, html)) ?? { saved: false };
+  }
+
+  async notifyMockDelivery(number: string): Promise<void> {
+    await window.matrahDesktop?.notifyMockDelivery(number);
   }
 
   async openInvoiceXml(): Promise<{ canceled: boolean; fileName?: string; content?: string } | undefined> {
