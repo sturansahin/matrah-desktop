@@ -138,7 +138,7 @@ export class StatementComponent implements OnInit {
 
   private async refreshInvoices(): Promise<void> {
     this.invoices.set((await this.api.accountInvoices(this.accountId)).filter(
-      invoice => invoice.paidAmount < invoice.payableAmount,
+      invoice => invoice.kind !== 3 && !invoice.returnFinalized && invoice.paidAmount < invoice.payableAmount,
     ));
   }
 

@@ -46,8 +46,16 @@ export const routes: Routes = [
         loadComponent: () => import('./features/accounting/accounts.component').then((m) => m.AccountsComponent)
       },
       {
+        path: 'xslt-studio',
+        loadComponent: () => import('./features/accounting/xslt-studio.component').then((m) => m.XsltStudioComponent)
+      },
+      {
         path: 'products',
         loadComponent: () => import('./features/accounting/products.component').then((m) => m.ProductsComponent)
+      },
+      {
+        path: 'invoices/:id/document',
+        loadComponent: () => import('./features/accounting/invoice-document.component').then((m) => m.InvoiceDocumentComponent)
       },
       {
         path: 'invoices',

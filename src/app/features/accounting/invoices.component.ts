@@ -3,7 +3,7 @@ import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { MatButtonModule } from '@angular/material/button';
 import { RouterLink } from '@angular/router';
 import {
-  Account, AccountingService, Invoice, LineInput, Page, Product, accountingError, money, today,
+  Account, AccountingService, Invoice, LineInput, Page, Product, VatTreatment, accountingError, money, today,
 } from '../../core/accounting/accounting.service';
 import { invoicePreview } from './invoice-preview';
 
@@ -29,7 +29,11 @@ import { invoicePreview } from './invoice-preview';
           }</tbody>
         </table></div>
         <div class="totals"><span>Fatura {{ money.format(invoice.payableAmount) }}</span>
-          <span>Kalan {{ money.format(invoice.payableAmount - invoice.paidAmount) }}</span>
+          @if (invoice.withheldVatAmount > 0) { <span>Tevkifat {{ money.format(invoice.withheldVatAmount) }}</span> }
+          @if (invoice.kind !== 3 && !invoice.returnFinalized) {
+            <span>Kalan {{ money.format(invoice.payableAmount - invoice.paidAmount) }}</span>
+          }
+          <a mat-stroked-button [routerLink]="['/invoices', invoice.id, 'document']">e-Belge önizleme</a>
           <a mat-stroked-button [routerLink]="['/accounts', invoice.accountId, 'statement']"
             [queryParams]="{ invoice: invoice.id }">Ekstre ve tahsilat</a>
         </div>
@@ -43,16 +47,45 @@ import { invoicePreview } from './invoice-preview';
         }
         <form class="stack" [formGroup]="form" (ngSubmit)="save()">
           <div class="fields">
-            <label>Müşteri <select formControlName="accountId">
+            <label>Müşteri <select formControlName="accountId" (change)="changeAccount()">
               <option value="">Müşteri seçin</option>
               @for (account of accounts(); track account.id) {
                 <option [value]="account.id">{{ account.code }} · {{ account.title }}</option>
               }
             </select></label>
+            <label>Fatura türü <select formControlName="kind" (change)="changeKind()">
+              <option [ngValue]="0">Satış</option>
+              <option [ngValue]="1">Tevkifat</option>
+              <option [ngValue]="2">İstisna</option>
+              <option [ngValue]="3">İade</option>
+            </select></label>
+            @if (returnDraft()) {
+              <label>Kaynak satış faturası <select formControlName="originalInvoiceId">
+                <option value="">Fatura seçin</option>
+                @for (source of returnSources(); track source.id) {
+                  <option [value]="source.id">{{ source.invoiceNumber }} · {{ money.format(source.payableAmount) }}</option>
+                }
+              </select></label>
+            } @else {
+              <label>Fatura senaryosu <select formControlName="profile">
+                <option [ngValue]="0">Temel fatura</option>
+                <option [ngValue]="1">Ticari fatura</option>
+                <option [ngValue]="2">e-Arşiv fatura</option>
+              </select></label>
+            }
+            @if (form.controls.kind.value === 1 || form.controls.kind.value === 2) {
+              <label>Vergi kodu <select formControlName="vatTreatmentCode">
+                <option value="">Kod seçin</option>
+                @for (choice of treatments(); track choice.code) {
+                  <option [value]="choice.code">{{ choice.code }} · {{ choice.name }}</option>
+                }
+              </select></label>
+            }
             <label>Fatura tarihi <input type="date" formControlName="issueDate" /></label>
             <label>Vade tarihi <input type="date" formControlName="dueDate" /></label>
             <label>Not <input formControlName="notes" maxlength="1000" /></label>
           </div>
+          @if (!returnDraft()) {
           <div formArrayName="lines" class="stack">
             @for (line of lines.controls; track line; let index = $index) {
               <div class="line stack" [formGroupName]="index">
@@ -67,7 +100,7 @@ import { invoicePreview } from './invoice-preview';
                   <label>Birim fiyat <input type="number" min="0" step="0.0001" formControlName="unitPrice" /></label>
                   <label>İskonto (%) <input type="number" min="0" max="100" step="0.01" formControlName="discountRate" /></label>
                   <label>KDV (%) <select formControlName="vatRate">
-                    @for (rate of vatRates(); track rate) { <option [ngValue]="rate">{{ rate }}</option> }
+                    @for (rate of (form.controls.kind.value === 2 ? [0] : vatRates()); track rate) { <option [ngValue]="rate">{{ rate }}</option> }
                   </select></label>
                 </div>
                 @if (lines.length > 1) {
@@ -79,11 +112,16 @@ import { invoicePreview } from './invoice-preview';
           @let totals = preview();
           <div class="totals">
             <span>İskonto {{ money.format(totals.discount) }}</span><span>Matrah {{ money.format(totals.net) }}</span>
-            <span>KDV {{ money.format(totals.vat) }}</span><strong>Toplam {{ money.format(totals.total) }}</strong>
+            <span>KDV {{ money.format(totals.vat) }}</span><strong>Vergi dahil {{ money.format(totals.total) }}</strong>
           </div>
           <div class="actions">
             <button mat-stroked-button type="button" (click)="addLine()" [disabled]="busy() || lines.length >= 100">Satır ekle</button>
-            <button mat-flat-button type="submit" [disabled]="busy() || form.invalid || totals.total <= 0">Taslağı kaydet</button>
+            </div>
+          } @else {
+            <p>İade, kaynak faturadaki tüm satırları ve tutarları kullanır.</p>
+          }
+          <div class="actions">
+            <button mat-flat-button type="submit" [disabled]="busy() || !canSave()">Taslağı kaydet</button>
             @if (editing()) { <button mat-button type="button" (click)="reset()" [disabled]="busy()">Vazgeç</button> }
           </div>
         </form>
@@ -131,10 +169,14 @@ export class InvoicesComponent implements OnInit {
   readonly form = this.fb.group({
     accountId: ['', Validators.required], issueDate: [today(), Validators.required],
     dueDate: '', notes: ['', Validators.maxLength(1000)], lines: this.lines,
+    profile: 0, kind: 0, vatTreatmentCode: '', originalInvoiceId: '',
   });
   readonly accounts = signal<Account[]>([]);
   readonly products = signal<Product[]>([]);
   readonly vatRates = signal<number[]>([0, 1, 10, 20]);
+  readonly withholding = signal<VatTreatment[]>([]);
+  readonly exemptions = signal<VatTreatment[]>([]);
+  readonly returnSources = signal<Invoice[]>([]);
   readonly page = signal<Page<Invoice> | null>(null);
   readonly editing = signal<string | null>(null);
   readonly detail = signal<Invoice | null>(null);
@@ -152,6 +194,8 @@ export class InvoicesComponent implements OnInit {
       this.accounts.set(accounts.filter(account => account.accountType !== 2));
       this.products.set(products);
       this.vatRates.set(codes.vatRates);
+      this.withholding.set(codes.withholding ?? []);
+      this.exemptions.set(codes.exemptions ?? []);
       this.page.set(invoices);
     });
   }
@@ -170,8 +214,56 @@ export class InvoicesComponent implements OnInit {
     });
   }
 
+  returnDraft(): boolean {
+    return this.form.controls.kind.value === 3;
+  }
+
+  treatments(): VatTreatment[] {
+    return this.form.controls.kind.value === 1 ? this.withholding() : this.exemptions();
+  }
+
+  async changeKind(): Promise<void> {
+    this.form.controls.vatTreatmentCode.setValue('');
+    this.form.controls.originalInvoiceId.setValue('');
+    if (this.form.controls.kind.value === 2) {
+      this.lines.controls.forEach(line => line.controls.vatRate.setValue(0));
+    }
+    await this.loadReturnSources();
+  }
+
+  async changeAccount(): Promise<void> {
+    this.form.controls.originalInvoiceId.setValue('');
+    await this.loadReturnSources();
+  }
+
+  private async loadReturnSources(): Promise<void> {
+    this.returnSources.set([]);
+    if (!this.returnDraft() || !this.form.controls.accountId.value) return;
+    const account = this.form.controls.accountId.value;
+    try {
+      const choices = await this.api.accountInvoices(account);
+      if (account === this.form.controls.accountId.value && this.returnDraft()) {
+        this.returnSources.set(choices.filter(invoice => invoice.kind === 0 && !invoice.returnFinalized));
+      }
+    } catch (error) {
+      this.error.set(accountingError(error));
+    }
+  }
+
+  canSave(): boolean {
+    const values = this.form.getRawValue();
+    if (this.returnDraft()) {
+      return !!values.accountId && !!values.issueDate &&
+        this.returnSources().some(invoice => invoice.id === values.originalInvoiceId);
+    }
+    const needsCode = values.kind === 1 || values.kind === 2;
+    return this.form.valid && this.preview().total > 0 && (!needsCode || !!values.vatTreatmentCode);
+  }
+
   addLine(): void {
-    this.lines.push(this.lineForm());
+    const line = this.lineForm();
+    if (this.form.controls.kind.value === 2) line.controls.vatRate.setValue(0);
+    this.lines.push(line);
     this.form.markAsDirty();
   }
 
@@ -183,7 +275,7 @@ export class InvoicesComponent implements OnInit {
   selectProduct(index: number): void {
     const line = this.lines.at(index);
     const product = this.products().find(row => row.id === line.controls.productId.value);
-    if (product) line.patchValue({ unitPrice: product.unitPrice, vatRate: product.vatRate });
+    if (product) line.patchValue({ unitPrice: product.unitPrice, vatRate: this.form.controls.kind.value === 2 ? 0 : product.vatRate });
   }
 
   preview() {
@@ -195,8 +287,13 @@ export class InvoicesComponent implements OnInit {
     this.detail.set(null);
     this.pendingFinalize.set(null);
     this.lines.clear();
-    this.lines.push(this.lineForm());
-    this.form.reset({ accountId: '', issueDate: today(), dueDate: '', notes: '' });
+    const line = this.lineForm();
+    if (this.form.controls.kind.value === 2) line.controls.vatRate.setValue(0);
+    this.lines.push(line);
+    this.form.reset({ accountId: '', issueDate: today(), dueDate: '', notes: '', profile: 0, kind: 0,
+      vatTreatmentCode: '', originalInvoiceId: '' });
+    this.lines.at(0).controls.vatRate.setValue(20);
+    this.returnSources.set([]);
   }
 
   open(id: string): Promise<void> {
@@ -212,15 +309,20 @@ export class InvoicesComponent implements OnInit {
       for (const line of invoice.lines) this.lines.push(this.lineForm(line));
       this.form.patchValue({
         accountId: invoice.accountId, issueDate: invoice.issueDate, dueDate: invoice.dueDate ?? '', notes: invoice.notes ?? '',
+        profile: invoice.profile ?? 0, kind: invoice.kind ?? 0, vatTreatmentCode: invoice.vatTreatmentCode ?? '',
+        originalInvoiceId: invoice.originalInvoiceId ?? '',
       });
+      await this.loadReturnSources();
     });
   }
 
   save(): Promise<void> {
-    if (this.form.invalid) return Promise.resolve();
+    if (!this.canSave()) return Promise.resolve();
     return this.perform(async () => {
       const values = this.form.getRawValue();
-      await this.api.saveInvoice(this.editing(), { ...values, dueDate: values.dueDate || null });
+      await this.api.saveInvoice(this.editing(), { ...values, dueDate: values.dueDate || null,
+        lines: this.returnDraft() ? [] : values.lines, originalInvoiceId: values.originalInvoiceId || null,
+        vatTreatmentCode: values.vatTreatmentCode || null });
       this.reset();
       this.notice.set('Fatura taslağı kaydedildi.');
       this.page.set(await this.api.invoices(1));

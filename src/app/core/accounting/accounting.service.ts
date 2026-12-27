@@ -56,7 +56,35 @@ export interface LineInput {
   vatRate: number;
 }
 
+export interface VatTreatment {
+  code: string;
+  name: string;
+  percent: number;
+}
+
+export interface XsltTemplateInput {
+  name: string;
+  heading: string;
+  iban: string;
+  logoBase64: string | null;
+  stylesheet: string;
+}
+
+export interface XsltTemplate extends XsltTemplateInput {
+  id: string;
+}
+
+export interface LocalInvoicePreview {
+  html: string;
+  templateSource: 'default' | 'default-unsupported' | 'embedded' | 'selected';
+  validation: InvoiceDocument['validation'];
+}
+
 export interface InvoiceInput {
+  profile?: number;
+  kind?: number;
+  vatTreatmentCode?: string | null;
+  originalInvoiceId?: string | null;
   accountId: string;
   issueDate: string;
   dueDate: string | null;
@@ -65,6 +93,12 @@ export interface InvoiceInput {
 }
 
 export interface Invoice extends Omit<InvoiceInput, 'lines'> {
+  profile: number;
+  kind: number;
+  vatTreatmentCode: string | null;
+  originalInvoiceId: string | null;
+  withheldVatAmount: number;
+  returnFinalized: boolean;
   id: string;
   accountTitle: string;
   invoiceNumber: string | null;
@@ -76,6 +110,20 @@ export interface Invoice extends Omit<InvoiceInput, 'lines'> {
   payableAmount: number;
   paidAmount: number;
   lines: (LineInput & { lineNumber: number; itemName: string; unitCode: string })[];
+}
+
+export interface InvoiceDocument {
+  invoiceNumber: string;
+  xml: string;
+  html: string;
+  validation: {
+    status: 'valid' | 'invalid' | 'unavailable';
+    message: string;
+    issues: { line: number; column: number; message: string }[];
+  };
+  legacyPartyData: boolean;
+  profile: string;
+  invoiceType: string;
 }
 
 export interface StatementEntry {
@@ -108,6 +156,8 @@ export interface PaymentInput {
 export interface AccountingCodes {
   units: string[];
   vatRates: number[];
+  withholding: VatTreatment[];
+  exemptions: VatTreatment[];
 }
 
 @Injectable({ providedIn: 'root' })
@@ -164,6 +214,27 @@ export class AccountingService {
 
   invoice(id: string): Promise<Invoice> {
     return firstValueFrom(this.http.get<Invoice>(this.url(`invoices/${id}`)));
+  }
+
+  xsltTemplates(): Promise<XsltTemplate[]> {
+    return firstValueFrom(this.http.get<XsltTemplate[]>(this.url('xslt-templates')));
+  }
+
+  saveXsltTemplate(id: string | null, input: XsltTemplateInput): Promise<XsltTemplate> {
+    return this.save('xslt-templates', id, input);
+  }
+
+  deleteXsltTemplate(id: string): Promise<void> {
+    return firstValueFrom(this.http.delete<void>(this.url('xslt-templates/' + id)));
+  }
+
+  previewLocalInvoice(xml: string, templateId: string | null): Promise<LocalInvoicePreview> {
+    return firstValueFrom(this.http.post<LocalInvoicePreview>(this.url('edocument/preview-raw-xml'), { xml, templateId }));
+  }
+
+  invoiceDocument(id: string, templateId = ''): Promise<InvoiceDocument> {
+    const params = templateId ? new HttpParams().set('templateId', templateId) : undefined;
+    return firstValueFrom(this.http.get<InvoiceDocument>(this.url('invoices/' + id + '/document'), { params }));
   }
 
   codes(): Promise<AccountingCodes> {
