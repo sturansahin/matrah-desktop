@@ -14,7 +14,7 @@ import { CompanyProfileResponse } from '../../core/models/api.models';
     <div class="page-header">
       <div>
         <h1>Özet Panel</h1>
-        <p>Faz 0 altyapı doğrulaması, şirket profili ve canlı MSSQL/API bağlantı durumu.</p>
+        <p>Şirket bilgilerine, bağlantı durumuna ve ön muhasebe işlemlerine buradan ulaşın.</p>
       </div>
       <div class="actions">
         <button mat-stroked-button type="button" (click)="refreshHealth()">
@@ -71,30 +71,15 @@ import { CompanyProfileResponse } from '../../core/models/api.models';
       </div>
     </div>
 
-    <div class="card roadmap-card">
-      <div class="roadmap-header">
-        <h3>Faz 0 → Faz 3 İlerleme Durumu</h3>
-        <a mat-stroked-button routerLink="/settings">Şirket Bilgilerini Düzenle</a>
+    <section class="card accounting-links">
+      <h2>Ön Muhasebe</h2>
+      <div class="actions">
+        <a mat-stroked-button routerLink="/accounts">Cari Hesaplar</a>
+        <a mat-stroked-button routerLink="/products">Ürün ve Hizmetler</a>
+        <a mat-stroked-button routerLink="/invoices">Satış Faturaları</a>
+        <a mat-button routerLink="/settings">Şirket Ayarları</a>
       </div>
-      <div class="phase-list">
-        <div class="phase-row done">
-          <strong>Faz 0 — Çekirdek Altyapı</strong>
-          <span>.NET 10 + MSSQL + JWT Rotation + Angular 22 + Electron Kabuğu tamamlandı.</span>
-        </div>
-        <div class="phase-row next">
-          <strong>Faz 1 — Ön Muhasebe MVP (Sıradaki)</strong>
-          <span>Cari Hesaplar, Ürün/Hizmet, Fatura Kesinleştirme (UPDLOCK), Cari Ekstre.</span>
-        </div>
-        <div class="phase-row">
-          <strong>Faz 2 — E-Dönüşüm Motoru</strong>
-          <span>UBL-TR 1.2.1 XML, XSD Doğrulama, XSLT 1.0 → HTML/A4 PDF, GİB Karekod.</span>
-        </div>
-        <div class="phase-row">
-          <strong>Faz 3 — Mock GİB &amp; .exe Paketleme</strong>
-          <span>Zarf 1200/1220/1300, Gelen Kutusu Kabul/Red (ApplicationResponse), NSIS Setup.exe.</span>
-        </div>
-      </div>
-    </div>
+    </section>
   `,
   styles: `
     .actions {
@@ -132,41 +117,12 @@ import { CompanyProfileResponse } from '../../core/models/api.models';
       font-size: 12px;
       color: var(--matrah-muted);
     }
-    .roadmap-header {
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      margin-bottom: 14px;
-    }
-    .roadmap-header h3 {
-      margin: 0;
+    .accounting-links h2 {
+      margin: 0 0 12px;
       font-size: 16px;
     }
-    .phase-list {
-      display: flex;
-      flex-direction: column;
-      gap: 10px;
-    }
-    .phase-row {
-      display: flex;
-      flex-direction: column;
-      gap: 3px;
-      padding: 12px 14px;
-      border-radius: 8px;
-      border: 1px solid var(--matrah-border);
-      background: #f8fafc;
-      font-size: 13px;
-    }
-    .phase-row.done {
-      background: #ecfdf5;
-      border-color: #a7f3d0;
-    }
-    .phase-row.next {
-      background: #eff6ff;
-      border-color: #bfdbfe;
-    }
-    .phase-row span {
-      color: var(--matrah-muted);
+    .accounting-links .actions {
+      flex-wrap: wrap;
     }
   `
 })
