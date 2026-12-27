@@ -1,0 +1,120 @@
+@use '@angular/material' as mat;
+
+html {
+  color-scheme: light;
+  @include mat.theme((
+    color: (
+      primary: mat.$azure-palette,
+      tertiary: mat.$cyan-palette,
+    ),
+    typography: (
+      plain-family: "'Segoe UI', -apple-system, BlinkMacSystemFont, Roboto, sans-serif",
+      brand-family: "'Segoe UI', -apple-system, BlinkMacSystemFont, Roboto, sans-serif",
+    ),
+    density: -1,
+  ));
+}
+
+:root {
+  --matrah-bg: #f4f6f9;
+  --matrah-surface: #ffffff;
+  --matrah-sidebar: #0f172a;
+  --matrah-sidebar-hover: #1e293b;
+  --matrah-sidebar-active: #2563eb;
+  --matrah-border: #e2e8f0;
+  --matrah-text: #0f172a;
+  --matrah-muted: #64748b;
+  --matrah-success: #059669;
+  --matrah-danger: #dc2626;
+  --matrah-warning: #d97706;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+html, body {
+  height: 100%;
+  margin: 0;
+  background-color: var(--matrah-bg);
+  color: var(--matrah-text);
+  font-family: 'Segoe UI', -apple-system, BlinkMacSystemFont, Roboto, sans-serif;
+}
+
+.page-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  margin-bottom: 20px;
+
+  h1 {
+    margin: 0;
+    font-size: 22px;
+    font-weight: 600;
+    color: var(--matrah-text);
+  }
+
+  p {
+    margin: 4px 0 0;
+    font-size: 13px;
+    color: var(--matrah-muted);
+  }
+}
+
+.card {
+  background: var(--matrah-surface);
+  border: 1px solid var(--matrah-border);
+  border-radius: 12px;
+  padding: 20px;
+  box-shadow: 0 1px 2px rgba(15, 23, 42, 0.04);
+}
+
+.status-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 10px;
+  border-radius: 999px;
+  font-size: 12px;
+  font-weight: 600;
+
+  &.ok {
+    background: #ecfdf5;
+    color: var(--matrah-success);
+  }
+  &.err {
+    background: #fef2f2;
+    color: var(--matrah-danger);
+  }
+  &.info {
+    background: #eff6ff;
+    color: #1d4ed8;
+  }
+  &.muted {
+    background: #f1f5f9;
+    color: var(--matrah-muted);
+  }
+}
+
+.alert-banner {
+  padding: 12px 14px;
+  border-radius: 8px;
+  font-size: 13px;
+  margin-bottom: 16px;
+
+  &.error {
+    background: #fef2f2;
+    border: 1px solid #fecaca;
+    color: #991b1b;
+  }
+  &.success {
+    background: #ecfdf5;
+    border: 1px solid #a7f3d0;
+    color: #065f46;
+  }
+}
+
+.full-width {
+  width: 100%;
+}
