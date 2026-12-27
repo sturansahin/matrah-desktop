@@ -22,7 +22,7 @@ interface NavItem {
           <div class="logo-mark">M</div>
           <div>
             <div class="brand-name">MatrahDesk</div>
-            <div class="brand-version">v{{ appInfo()?.version ?? '0.1.0' }}</div>
+            <div class="brand-version">v{{ appInfo()?.version ?? '0.2.0' }}</div>
           </div>
         </div>
 
