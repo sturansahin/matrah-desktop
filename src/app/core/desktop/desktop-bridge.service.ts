@@ -13,7 +13,7 @@ export class DesktopBridgeService {
     }
     return {
       name: 'MatrahDesk (Web Modu)',
-      version: '0.1.0',
+      version: '0.2.0',
       platform: 'browser',
       electronVersion: 'N/A',
       isPackaged: false

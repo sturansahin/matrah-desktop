@@ -1,0 +1,111 @@
+:host {
+  display: block;
+}
+
+h1, h2, p {
+  margin: 0;
+}
+
+header, .panel, .stack {
+  display: grid;
+  gap: 14px;
+}
+
+header {
+  margin-bottom: 18px;
+}
+
+header p, small {
+  color: #64748b;
+}
+
+.panel {
+  border: 1px solid #dce4ef;
+  border-radius: 14px;
+  padding: 18px;
+  margin: 0 0 16px;
+  background: white;
+  color: #17253b;
+}
+
+.toolbar, .actions, .totals {
+  align-items: center;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+
+.totals {
+  justify-content: space-between;
+}
+
+.fields {
+  display: grid;
+  gap: 12px;
+  grid-template-columns: repeat(auto-fit, minmax(170px, 1fr));
+}
+
+label:not(.check) {
+  display: grid;
+  gap: 5px;
+  min-width: 0;
+}
+
+label, th {
+  font-weight: 600;
+}
+
+.check {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+input:not([type='checkbox']), select {
+  border: 1px solid #c6d2e2;
+  border-radius: 8px;
+  color: #17253b;
+  font: inherit;
+  min-width: 0;
+  padding: 8px 10px;
+}
+
+input:focus-visible, select:focus-visible {
+  outline: 2px solid #2563eb;
+  outline-offset: 1px;
+}
+
+.table-scroll {
+  overflow-x: auto;
+}
+
+table {
+  width: 100%;
+  border-collapse: collapse;
+  text-align: left;
+}
+
+th, td {
+  border-bottom: 1px solid #e6edf6;
+  padding: 8px 10px;
+}
+
+td.actions {
+  min-width: 150px;
+}
+
+.error {
+  color: #a4142d;
+  margin-bottom: 12px;
+}
+
+.notice {
+  color: #166534;
+  margin-bottom: 12px;
+}
+
+.line {
+  border: 1px solid #dce4ef;
+  padding: 12px;
+  border-radius: 10px;
+}
